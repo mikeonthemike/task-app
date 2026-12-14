@@ -4,6 +4,7 @@ import { CaptureInput } from "./Capture";
 import { longDate } from "./format";
 import { ListPicker } from "./ListPicker";
 import { ListView } from "./ListView";
+import { SearchField, SearchResults } from "./Search";
 import { TaskMenu, TaskMenuContext, type MenuTarget } from "./TaskMenu";
 import { SortableList } from "./SortableList";
 import { TaskRow } from "./TaskRow";
@@ -15,11 +16,27 @@ export function Popover() {
   const [list, setList] = useState<ListId>("today");
   const [picking, setPicking] = useState(false);
   const [menu, setMenu] = useState<MenuTarget | null>(null);
+  const [query, setQuery] = useState<string | null>(null); // null = search closed
 
   // Like h/l in the TUI: ←/→ step through the lists (unless you're typing). Esc backs out.
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key === "f") {
+        e.preventDefault();
+        setQuery((q) => q ?? "");
+        setPicking(false);
+        return;
+      }
       if (e.target instanceof HTMLInputElement) return;
+      if (e.key === "/") {
+        e.preventDefault();
+        setQuery((q) => q ?? "");
+        return;
+      }
+      if (query !== null) {
+        if (e.key === "Escape") setQuery(null);
+        return;
+      }
       const lists = snap?.lists ?? [];
       const i = lists.findIndex((l) => l.id === list);
       if ((e.key === "ArrowRight" || e.key === "ArrowLeft") && lists.length) {
@@ -34,7 +51,7 @@ export function Popover() {
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [snap, list, picking]);
+  }, [snap, list, picking, query]);
 
   // A project or area that disappears (renamed, emptied and deleted) falls back to Today.
   useEffect(() => {
@@ -69,6 +86,12 @@ export function Popover() {
           <div className="sub">{list === "today" ? longDate(snap.date) : subtitle}</div>
         </div>
         <div className="actions">
+          <button className={`icon${query !== null ? " on" : ""}`} title="Search (⌘F or /)" aria-pressed={query !== null} onClick={() => setQuery(query === null ? "" : null)}>
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <circle cx="7" cy="7" r="4.5" />
+              <path d="m10.5 10.5 3 3" />
+            </svg>
+          </button>
           <button
             className={`icon${snap.pillVisible ? " on" : ""}`}
             title={snap.pillVisible ? "Hide focus pill" : "Show focus pill"}
@@ -93,10 +116,14 @@ export function Popover() {
         </div>
       </header>
 
+      {query !== null && <SearchField query={query} onQuery={setQuery} onClose={() => setQuery(null)} />}
+
       <div className="content">
         <main>
           {snap.error ? (
             <div className="banner">{snap.error}</div>
+          ) : query !== null ? (
+            <SearchResults snap={snap} query={query} onError={setError} />
           ) : list !== "today" ? (
             <ListView id={list} snap={snap} onError={setError} />
           ) : (

@@ -109,6 +109,8 @@ export interface TaskAppApi {
   getSnapshot(): Promise<Snapshot>;
   getList(id: ListId): Promise<WidgetTask[]>;
   getMatrix(): Promise<Matrix>;
+  /** Every task worth finding: open, Someday and recent Logbook. Filtering happens in the widget. */
+  getSearchable(): Promise<WidgetTask[]>;
   onSnapshot(cb: (s: Snapshot) => void): () => void;
   complete(id: string): Promise<Result>;
   uncomplete(id: string): Promise<Result>;
