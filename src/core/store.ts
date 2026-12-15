@@ -290,6 +290,20 @@ export class TaskStore {
     return updated;
   }
 
+  /**
+   * Removes a task (and its note lines) from the vault entirely, with nothing logged.
+   * For a recurring task only this occurrence goes; use `skip` to move a series on.
+   */
+  delete(id: string): Task | undefined {
+    const task = this.byId(id);
+    if (!task) return undefined;
+    const copies = this.tasks.filter((t) => t.id === id).length;
+    if (copies > 1) throw new Error(`Task id ${id} appears ${copies} times — run "task-app doctor --fix" first, so the right one is deleted.`);
+    deleteTaskLine(task);
+    this.refresh(); // line numbers below the delete moved
+    return task;
+  }
+
   /** Physically relocates completed tasks into Logbook.md, tidying up Project/Area files. Returns what moved. */
   sweep(): Task[] {
     const moved = sweepCompletedTasks(this.config);

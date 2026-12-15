@@ -120,6 +120,9 @@ Usage:
   task-app skip <id>                Move a recurring task to its next occurrence
                                      without completing it (nothing is logged).
 
+  task-app delete <id>              Remove a task and its notes from the vault (nothing is
+                                     logged). Recurring: only that occurrence goes.
+
   task-app edit <id> [flags]        Update fields in place (doesn't move file).
     --title <text> --due <date|none> --scheduled <date|none> --start <date|none>
     --priority <level|none> --recurrence <text|none> --tag <tag> (repeatable, adds)
@@ -288,6 +291,17 @@ async function main(): Promise<void> {
     if (!result) throw new Error(`No task with id "${id}".`);
     if (!result.next) throw new Error(`Couldn't parse recurrence "${result.task.recurrence}", so there's no next occurrence to skip to.`);
     console.log(`Skipped to next occurrence: ${formatTask(result.next)}`);
+    return;
+  }
+
+  if (cmd === "delete") {
+    const [id] = rest;
+    if (!id) throw new Error("Usage: task-app delete <id>");
+    const store = new TaskStore(config);
+    const task = store.delete(id);
+    if (!task) throw new Error(`No task with id "${id}".`);
+    console.log(`Deleted: ${formatTask(task)}`);
+    if (task.recurrence) console.log("Only this occurrence was removed. Use `task-app skip` to move a series on without logging it.");
     return;
   }
 
