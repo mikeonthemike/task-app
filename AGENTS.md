@@ -31,6 +31,7 @@ task-app list [inbox|today|overdue|upcoming|anytime|someday|logbook|all|focus|wa
 task-app complete <id>
 task-app uncomplete <id>          # also removes the untouched next occurrence of a recurring task
 task-app skip <id>                # recurring task → next occurrence, nothing logged (holiday week, cancelled)
+task-app delete <id>              # remove a task + its notes entirely, nothing logged (duplicates, mistaken captures); recurring: that occurrence only
 task-app edit <id> [--title T] [--due D|none] [--scheduled D|none] [--start D|none] [--priority P|none] [--recurrence R|none] [--tag T] \
   [--goal G|none] [--waiting P|none] [--followup D|none] [--est E|none] [--notes "..."]   # --notes adds a line
 task-app move <id> [--project P | --area A | --someday | --inbox]

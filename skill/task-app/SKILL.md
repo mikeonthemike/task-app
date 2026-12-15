@@ -51,6 +51,7 @@ task-app list [inbox|today|overdue|upcoming|anytime|someday|logbook|all|focus|wa
 task-app complete <id>            # recurring tasks get their next occurrence automatically (always after today)
 task-app uncomplete <id>          # also removes that untouched next occurrence
 task-app skip <id>                # recurring task → next occurrence without logging it
+task-app delete <id>              # remove a duplicate or mistaken task entirely (not a substitute for complete/skip)
 task-app edit <id> [--title T] [--due D|none] [--scheduled D|none] [--start D|none] [--priority P|none] \
   [--recurrence R|none] [--tag T] [--goal G|none] [--waiting P|none] [--followup D|none] [--est E|none] \
   [--notes "..."]   # --notes adds a note line (skips one already there)

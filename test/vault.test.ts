@@ -270,3 +270,36 @@ describe("doctor", () => {
     assert.equal(cleanTitle("Call Sam [project:CRM]"), "Call Sam");
   });
 });
+
+describe("delete", () => {
+  test("removes the task and its notes, leaving neighbours alone", () => {
+    write("Inbox.md", "# Inbox\n\n- [ ] Keep me 🆔 aaa111\n- [ ] Drop me 🆔 bbb222\n  a note line\n- [ ] Keep too 🆔 ccc333\n");
+    const store = new TaskStore(config);
+    const gone = store.delete("bbb222");
+    assert.equal(gone?.title, "Drop me");
+    assert.equal(store.byId("bbb222"), undefined);
+    assert.deepEqual(taskLines("Inbox.md").map((l) => l.match(/🆔 (\w+)/)![1]), ["aaa111", "ccc333"]);
+    assert.ok(!read("Inbox.md").includes("a note line"));
+  });
+
+  test("returns undefined for an unknown id and changes nothing", () => {
+    write("Inbox.md", "# Inbox\n\n- [ ] Keep me 🆔 aaa111\n");
+    const before = read("Inbox.md");
+    assert.equal(new TaskStore(config).delete("nope"), undefined);
+    assert.equal(read("Inbox.md"), before);
+  });
+
+  test("refuses a duplicated id rather than guessing", () => {
+    write("Inbox.md", "# Inbox\n\n- [ ] One 🆔 dup111\n- [ ] Two 🆔 dup111\n");
+    const store = new TaskStore(config);
+    const before = read("Inbox.md");
+    assert.throws(() => store.delete("dup111"), /appears 2 times/);
+    assert.equal(read("Inbox.md"), before);
+  });
+
+  test("deleting a recurring task removes only that occurrence", () => {
+    write("Inbox.md", "# Inbox\n\n- [ ] Weekly 🔁 every week ⏳ 2026-12-17 🆔 rec111\n- [ ] Weekly 🔁 every week ⏳ 2026-12-24 🆔 rec222\n");
+    new TaskStore(config).delete("rec111");
+    assert.deepEqual(taskLines("Inbox.md").map((l) => l.match(/🆔 (\w+)/)![1]), ["rec222"]);
+  });
+});
