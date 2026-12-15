@@ -835,3 +835,54 @@ body[data-view="pill"] {
   bottom: 12px;
   margin: 0;
 }
+
+/* ---- Search ---- */
+
+.search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin: 0 12px 8px;
+}
+
+.search svg {
+  position: absolute;
+  left: 8px;
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.search input {
+  width: 100%;
+  padding: 6px 26px 6px 27px;
+  border: 1px solid var(--faint);
+  border-radius: 7px;
+  background: var(--field);
+  color: var(--text);
+  font: inherit;
+  outline: none;
+  user-select: text;
+}
+
+.search input:focus-visible {
+  border-color: var(--accent);
+}
+
+.search .clear {
+  position: absolute;
+  right: 5px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  color: var(--muted);
+  line-height: 1;
+}
+
+.search .clear:hover {
+  background: var(--hover);
+}

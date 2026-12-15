@@ -196,6 +196,14 @@ export class VaultService {
     return [...groups].flatMap(([name, ts]) => applyOrder(ts, order[`${id}/${name}`]));
   }
 
+  /** Everything search can find: open tasks, Someday, and the latest of the Logbook. */
+  searchable(): WidgetTask[] {
+    const store = this.store;
+    if (!store || this.loadError) return [];
+    const today = todayStr();
+    return [...allOpen(store), ...store.someday(), ...store.logbook().slice(0, LOGBOOK_LIMIT)].map((t) => this.toWidget(t, today));
+  }
+
   /** The Eisenhower popout: the same quadrants as the vault's Eisenhower.md note. */
   matrix(): Matrix {
     const store = this.store;

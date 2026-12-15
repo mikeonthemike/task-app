@@ -5,6 +5,7 @@ import type { Snapshot, TaskAppApi } from "../shared/api.js";
 const api: TaskAppApi = {
   getSnapshot: () => ipcRenderer.invoke("snapshot:get"),
   getList: (id) => ipcRenderer.invoke("list:get", id),
+  getSearchable: () => ipcRenderer.invoke("search:all"),
   getMatrix: () => ipcRenderer.invoke("matrix:get"),
   onSnapshot: (cb) => {
     const listener = (_e: IpcRendererEvent, s: Snapshot) => cb(s);

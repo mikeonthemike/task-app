@@ -221,6 +221,7 @@ async function openUrl(url: string | null): Promise<void> {
 function registerIpc(): void {
   ipcMain.handle("snapshot:get", () => snapshot());
   ipcMain.handle("list:get", (_e, id: ListId) => vault.list(id));
+  ipcMain.handle("search:all", () => vault.searchable());
   ipcMain.handle("matrix:get", () => vault.matrix());
   ipcMain.handle("matrix:open", () => showMatrix());
   ipcMain.handle("task:complete", (_e, id: string) => vault.complete(id));
