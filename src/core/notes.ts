@@ -5,7 +5,7 @@ import { configDir, type AppConfig } from "../config.js";
 import { sectionOf } from "./dailyNote.js";
 import { cleanTitle } from "./doctor.js";
 import type { TaskStore } from "./store.js";
-import type { Task } from "./task.js";
+import { daysBetween, type Task } from "./task.js";
 
 /**
  * Read-only scan of the user's own notes (meeting notes, daily notes) for action
@@ -183,6 +183,21 @@ function tickedBullets(actionsBody: string): string[] {
     if (text && !text.endsWith(":") && !/^<.*>$/.test(text)) out.push(text);
   }
   return out;
+}
+
+/**
+ * Notes dated within the last `days` days that have open `## Actions` bullets and nothing captured
+ * from them yet: the same "untouched" rule `capture` uses, so this is what it would add. The note's
+ * own date (frontmatter `date`, or a daily note's filename) wins over its file time. A note with
+ * some tasks captured is left out: a mechanical check can't tell a new bullet from a reworded one.
+ */
+export function unprocessedNotes(notes: NoteInfo[], today: string, days: number) {
+  return notes
+    .filter((n) => {
+      if (!n.actions || n.actionCount === 0 || n.captured.length > 0) return false;
+      return daysBetween(n.date ?? n.modified.slice(0, 10), today) < days;
+    })
+    .map((n) => ({ path: n.path, name: n.name, date: n.date ?? n.modified.slice(0, 10), actionCount: n.actionCount }));
 }
 
 export interface CaptureResult {

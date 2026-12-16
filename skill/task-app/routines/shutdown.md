@@ -22,7 +22,8 @@ anything needing prep.
 - **Done today**: `doneToday`. Mark which of them were in today's Plan top 3.
 - **Carry-over**: focus tasks still open. One line each on why, if it's obvious (e.g. the
   calendar ate the block); don't guess otherwise.
-- **To capture**: from `notes`, action lines in today's notes (and the daily note) that no
+- **To capture**: `review.notesUnprocessed` lists recent notes with actions and nothing captured
+  yet; from `notes`, action lines in today's notes (and the daily note) that no
   task in `captured` covers. Compare meaning, not exact wording. Also scan each note's `## Notes`
   body for lines that read like an action (a deadline, "need to…", "X to send Y"): the user
   sometimes forgets to write one under Actions. Tag those "(from Notes, not Actions)" so they

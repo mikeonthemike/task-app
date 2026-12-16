@@ -24,14 +24,20 @@ Calendar: next week's events (Mon–Fri), to judge next week's capacity.
 
 ## 2. Work through the checklist
 
-1. **Capture**: action lines in this week's notes that no captured task covers.
+1. **Capture**: action lines in this week's notes that no captured task covers. Start from
+   `review.notesUnprocessed` (recent notes with open `## Actions` and nothing captured from them),
+   then check the notes `review` can't judge: ones with *some* tasks captured, where a bullet may
+   have been added later.
 2. **Inbox**: follow `triage-inbox.md` (propose only): a destination for each item
    (project/area/Someday/waiting-on), or a drop. Items older than 3 days get flagged.
 3. **Waiting-on**: follow-ups overdue, and waits with no follow-up date (propose one).
 4. **Goals**: for each goal, what moved this week (done tasks), and whether it has a next
    action. A goal with `noActiveTask` needs one: suggest a concrete first step drawn from the
-   notes where possible, clearly marked as a suggestion.
-5. **Projects**: flag `noNextAction`.
+   notes where possible, clearly marked as a suggestion. A goal with `quiet: true` (open work, but
+   nothing added or completed for 21+ days; see `quietDays`) needs the same question: is it still a goal?
+5. **Projects**: flag `noNextAction`. Also flag each `quiet: true` project (open tasks, but nothing
+   added or completed for 21+ days; `lastActivity` says when). For each, propose one of: name the next
+   action, move its open tasks to Someday, or archive the project. Only propose; the user decides.
 6. **Stale**: open 21+ days with no date. Propose schedule, Someday, or drop.
 7. **Dates that disagree**: `scheduledPastNoDue`, tasks past their ⏳ scheduled date with no 📅
    due date. They count as overdue in Today but as not urgent in the matrix, which usually means

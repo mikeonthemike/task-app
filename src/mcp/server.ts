@@ -48,7 +48,7 @@ server.registerTool(
   {
     description:
       "One read of everything a plan or review needs: focus, today, overdue, due within 7 days, Inbox (with staleness), waiting-on follow-ups, " +
-      "goal and project health, stale tasks, estimate totals, the last 7 days of completions and vault issues.",
+      "goal and project health (including quiet: open work with no activity for 21+ days), notes with uncaptured actions, stale tasks, estimate totals, the last 7 days of completions and vault issues.",
     inputSchema: { date },
     annotations: { readOnlyHint: true },
   },
