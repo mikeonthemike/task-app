@@ -11,6 +11,7 @@ import { ensureSections, proposedTop3, readSection, writeSection } from "../src/
 import { loadGoals, resolveGoal, updateProjectMeta } from "../src/core/goals.js";
 import { estimateTags, focusTags, parseDuration, waitingOn, waitingTags } from "../src/core/meta.js";
 import { fixVault } from "../src/core/doctor.js";
+import { captureNotesToInbox } from "../src/core/notes.js";
 import { buildReview } from "../src/core/review.js";
 import { TaskStore } from "../src/core/store.js";
 import { addDays, todayStr } from "../src/core/task.js";
@@ -247,6 +248,73 @@ describe("review", () => {
     const { fixed } = fixVault(config);
     assert.deepEqual(fixed, []);
     assert.equal(read("Tasks/Areas/Work.md"), before);
+  });
+});
+
+describe("review: quiet projects and goals", () => {
+  const line = (title: string, id: string, created?: string, done?: string) =>
+    `- [${done ? "x" : " "}] ${title}${created ? ` ➕ ${created}` : ""}${done ? ` ✅ ${done}` : ""} 🆔 ${id}\n`;
+
+  test("a project with open work and no activity for 21 days is quiet; recent activity clears it", () => {
+    const today = todayStr();
+    write("Tasks/Goals.md", GOALS);
+    write("Tasks/Projects/Old.md", `---\ngoal: CRM\n---\n\n# Old\n\n${line("Stuck", "a1", addDays(today, -21))}`);
+    write("Tasks/Projects/Borderline.md", `# Borderline\n\n${line("Just under", "b1", addDays(today, -20))}`);
+    write(
+      "Tasks/Projects/Revived.md",
+      `# Revived\n\n${line("Old open", "c1", addDays(today, -60))}${line("Finished lately", "c2", addDays(today, -60), addDays(today, -2))}`,
+    );
+    write("Tasks/Projects/Finished.md", `# Finished\n\n${line("Done long ago", "d1", addDays(today, -90), addDays(today, -80))}`);
+    write("Tasks/Projects/Undated.md", `# Undated\n\n${line("No dates", "e1")}`);
+    const r = buildReview(config, new TaskStore(config), today);
+    const p = (n: string) => r.projects.find((x) => x.name === n)!;
+
+    assert.deepEqual([p("Old").quiet, p("Old").quietDays, p("Old").lastActivity], [true, 21, addDays(today, -21)]);
+    assert.equal(p("Borderline").quiet, false);
+    assert.deepEqual([p("Revived").quiet, p("Revived").quietDays], [false, 2]);
+    // Nothing open: noNextAction already says so, quiet doesn't repeat it.
+    assert.deepEqual([p("Finished").quiet, p("Finished").noNextAction], [false, true]);
+    // No written date anywhere: unknown, not quiet.
+    assert.deepEqual([p("Undated").quiet, p("Undated").quietDays], [false, null]);
+    // The goal rolls up its project's activity.
+    const crm = r.goals.find((g) => g.name === "CRM")!;
+    assert.deepEqual([crm.quiet, crm.quietDays], [true, 21]);
+  });
+
+  test("a completion swept into the Logbook still counts as activity", () => {
+    const today = todayStr();
+    write(
+      "Tasks/Projects/Swept.md",
+      `# Swept\n\n${line("Old open", "f1", addDays(today, -60))}${line("Done lately", "f2", addDays(today, -60), addDays(today, -1))}`,
+    );
+    const store = new TaskStore(config);
+    store.sweep();
+    assert.match(read("Tasks/Logbook.md"), /Done lately/);
+    const p = buildReview(config, new TaskStore(config), today).projects.find((x) => x.name === "Swept")!;
+    assert.deepEqual([p.quiet, p.quietDays], [false, 1]);
+  });
+});
+
+describe("review: unprocessed notes", () => {
+  test("lists recent notes with open actions and nothing captured, matching what capture would add", () => {
+    const today = todayStr();
+    write("Meetings/Fresh.md", `---\ndate: ${addDays(today, -2)}\n---\n## Actions\n- send the deck\n- book room\n`);
+    write("Meetings/Engaged.md", `---\ndate: ${today}\n---\n## Actions\n- already handled\n`);
+    write("Meetings/Old.md", `---\ndate: ${addDays(today, -7)}\n---\n## Actions\n- too old\n`);
+    write("Meetings/NoActions.md", `---\ndate: ${today}\n---\nJust chat.\n`);
+    write("Meetings/Empty.md", `---\ndate: ${today}\n---\n## Actions\n<Insert Actions>\n`);
+    write(`${today}.md`, "## Actions\n- from the daily note\n");
+    const store = new TaskStore(config);
+    store.add({ title: "Handled, reworded", notes: ["From: Engaged.md"] });
+
+    const r = buildReview(config, store, today);
+    const listed = Object.fromEntries(r.notesUnprocessed.map((n) => [n.name, n.actionCount]));
+    assert.deepEqual(listed, { Fresh: 2, [today]: 1 });
+    assert.equal(r.counts.notesUnprocessed, 2);
+
+    const wouldAdd = new Set(captureNotesToInbox(config, store, { dryRun: true }).added.map((a) => a.from));
+    // Old.md is outside the 7-day window but capture sweeps everything; every listed note is one it would add.
+    for (const n of r.notesUnprocessed) assert.ok(wouldAdd.has(n.path));
   });
 });
 

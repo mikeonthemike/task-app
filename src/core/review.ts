@@ -2,6 +2,7 @@ import type { AppConfig } from "../config.js";
 import { checkVault } from "./doctor.js";
 import { taskJson } from "./json.js";
 import { estimateMinutes, waitingOn } from "./meta.js";
+import { scanNotes, unprocessedNotes } from "./notes.js";
 import type { TaskStore } from "./store.js";
 import type { Task } from "./task.js";
 import { addDays, daysBetween, todayStr } from "./task.js";
@@ -10,7 +11,23 @@ export const INBOX_STALE_DAYS = 3;
 export const TASK_STALE_DAYS = 21;
 export const DUE_SOON_DAYS = 7;
 export const SCHEDULED_STALE_DAYS = 7;
+export const PROJECT_QUIET_DAYS = 21;
 const RECENT_DAYS = 7;
+
+/**
+ * When a group of tasks (a project's, or a goal's) last moved: the latest ➕ created or ✅ done
+ * date among them. Done tasks count because a swept Logbook entry keeps its #project tag. Written
+ * dates only, never file times. `quiet` needs open work (`hasOpen`) that's gone `PROJECT_QUIET_DAYS`
+ * or more without activity; with no dated task at all the answer is unknown, so not quiet.
+ */
+export function activityOf(tasks: Task[], hasOpen: boolean, today: string) {
+  let last: string | null = null;
+  for (const t of tasks) {
+    for (const d of [t.created, t.doneDate]) if (d && (!last || d > last)) last = d;
+  }
+  const quietDays = last ? daysBetween(last, today) : null;
+  return { lastActivity: last, quietDays, quiet: hasOpen && quietDays !== null && quietDays >= PROJECT_QUIET_DAYS };
+}
 
 /**
  * Open tasks whose urgency signals disagree: the ⏳ scheduled date has passed, so Today and
@@ -46,6 +63,14 @@ export function buildReview(config: AppConfig, store: TaskStore, today = todaySt
   const todayTasks = store.today();
   const waiting = store.waiting();
 
+  // Only notes dated in the last RECENT_DAYS can qualify, so the mtime pre-filter (which skips
+  // reading older files) never drops one: a copy or sync only ever makes a file's mtime newer.
+  const notesUnprocessed = unprocessedNotes(
+    scanNotes(config, all, { since: addDays(today, -(RECENT_DAYS - 1)) }),
+    today,
+    RECENT_DAYS,
+  );
+
   const projectNames = store.projects();
   const projects = projectNames.map((name) => {
     const openHere = open.filter((t) => t.project === name);
@@ -54,6 +79,7 @@ export function buildReview(config: AppConfig, store: TaskStore, today = todaySt
       goal: store.projectGoal(name),
       open: openHere.length,
       doneLast7: recentlyDone.filter((t) => t.project === name).length,
+      ...activityOf(all.filter((t) => t.project === name), openHere.some((t) => !t.someday), today),
       /** No open tasks, so nothing moves it forward. */
       noNextAction: openHere.filter((t) => !t.someday).length === 0,
     };
@@ -68,6 +94,7 @@ export function buildReview(config: AppConfig, store: TaskStore, today = todaySt
       open: openHere.length,
       focusToday: focus.filter((t) => store.goalOf(t) === g.name).length,
       doneLast7: recentlyDone.filter((t) => store.goalOf(t) === g.name).length,
+      ...activityOf(all.filter((t) => store.goalOf(t) === g.name), openHere.length > 0, today),
       /** Nothing open serves this goal at all. */
       noActiveTask: openHere.length === 0,
     };
@@ -84,6 +111,7 @@ export function buildReview(config: AppConfig, store: TaskStore, today = todaySt
       overdue: store.overdue().length,
       focus: focus.length,
       waiting: waiting.length,
+      notesUnprocessed: notesUnprocessed.length,
       doneLast7: recentlyDone.length,
       doneToday: all.filter((t) => t.done && t.doneDate === today).length,
     },
@@ -100,6 +128,8 @@ export function buildReview(config: AppConfig, store: TaskStore, today = todaySt
       noFollowUpDate: waiting.filter((t) => !t.scheduled).map(json),
       later: waiting.filter((t) => t.scheduled && t.scheduled > today).map(json),
     },
+    /** Recent notes with open ## Actions and no task captured from them yet: exactly what `capture` would add. */
+    notesUnprocessed,
     goals,
     projects,
     /** Open, dated-or-filed work that isn't linked to any goal (excludes Inbox and Someday). */

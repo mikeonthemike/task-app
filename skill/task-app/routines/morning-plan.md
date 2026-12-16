@@ -19,6 +19,8 @@ unanswered events as soft busy time (plan around them, but say so), and all-day 
 context, not busy time.
 
 If `review.vaultIssues` isn't empty, mention it in one line; don't run `doctor --fix` unattended.
+If `review.notesUnprocessed` isn't empty, add one line ("N recent notes have actions nobody has
+captured") and offer `meeting-capture.md`; don't capture anything unprompted.
 
 ## 2. Decide
 
