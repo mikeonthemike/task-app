@@ -57,12 +57,14 @@ interface Props {
 
 /** Right-click menu for a task: Move, Set date and Set priority, each opening its own list. */
 export function TaskMenu({ target, lists, focus, today, onClose, onError }: Props) {
-  const [step, setStep] = useState<"actions" | "sections" | "date" | "priority" | "swap" | "followup">("actions");
+  const [step, setStep] = useState<"actions" | "sections" | "date" | "priority" | "swap" | "followup" | "newproject">("actions");
   const { task } = target;
   // Edit the date the task already uses: its due date if it has one, otherwise when it starts.
   const [field, setField] = useState<DateField>(task.due ? "due" : "scheduled");
   const [picked, setPicked] = useState("");
   const [followText, setFollowText] = useState("");
+  const [projectName, setProjectName] = useState("");
+  const [projectError, setProjectError] = useState<string | null>(null);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -94,6 +96,18 @@ export function TaskMenu({ target, lists, focus, today, onClose, onError }: Prop
     onClose();
     const r = await window.taskApp.followUp(task.id, text);
     if (!r.ok) onError(r.error ?? "Couldn't create that follow-up.");
+  }
+
+  /** Creates the project, then files this task in it. A failed create (e.g. a duplicate name) stays in the form. */
+  async function newProject(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const name = projectName.trim().replace(/\s+/g, " ");
+    if (!name) return;
+    const created = await window.taskApp.createProject(name);
+    if (!created.ok) return setProjectError(created.error ?? "Couldn't create that project.");
+    onClose();
+    const r = await window.taskApp.move(task.id, { project: name });
+    if (!r.ok) onError(r.error ?? "Created the project, but couldn't move the task.");
   }
 
   async function edit(patch: TaskPatch) {
@@ -251,6 +265,27 @@ export function TaskMenu({ target, lists, focus, today, onClose, onError }: Prop
             </form>
           </>
         )}
+        {step === "newproject" && (
+          <>
+            <div className="menu-title">Move “{task.title}” to a new project</div>
+            <form className="menu-follow" onSubmit={newProject}>
+              <input
+                autoFocus
+                aria-label="Project name"
+                placeholder="Project name"
+                value={projectName}
+                onChange={(e) => {
+                  setProjectName(e.target.value);
+                  setProjectError(null);
+                }}
+              />
+              <button type="submit" disabled={!projectName.trim()}>
+                Add
+              </button>
+            </form>
+            {projectError && <div className="menu-title">{projectError}</div>}
+          </>
+        )}
         {step === "swap" && (
           <>
             <div className="menu-title">Swap out which?</div>
@@ -266,7 +301,7 @@ export function TaskMenu({ target, lists, focus, today, onClose, onError }: Prop
             <div className="menu-title">Move to…</div>
             {groups.map(
               (g) =>
-                g.items.length > 0 && (
+                (g.items.length > 0 || g.heading === "Projects") && (
                   <div key={g.heading ?? "views"}>
                     {g.heading && <h2>{g.heading}</h2>}
                     {g.items.map(({ l, dest }) => {
@@ -278,6 +313,12 @@ export function TaskMenu({ target, lists, focus, today, onClose, onError }: Prop
                         </button>
                       );
                     })}
+                    {g.heading === "Projects" && (
+                      <button role="menuitem" onClick={() => setStep("newproject")}>
+                        <span>+ New project…</span>
+                        <span aria-hidden="true">›</span>
+                      </button>
+                    )}
                   </div>
                 ),
             )}
