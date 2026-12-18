@@ -66,8 +66,9 @@ the Logbook view finds done tasks wherever they are. `task-app sweep` moves them
 `Logbook.md`, tagging each with the project or area it came from.
 
 **The widget is a window, not a second brain.** The menu-bar widget shows your top 3 and
-Today, and lets you tick tasks off or capture one line into the Inbox. It never sets focus,
-has no timer or time tracking, and makes no AI or network calls. Its file watcher never writes,
+Today, and lets you tick tasks off or capture one line into the Inbox. It never *proposes*
+focus (you confirm the top 3 with the agent), though you can add, remove or swap a focus task
+yourself from a row's menu. It has no timer or time tracking, and makes no AI or network calls. Its file watcher never writes,
 so a task you're halfway through typing in Obsidian doesn't get an id appended under your
 cursor.
 
@@ -283,9 +284,16 @@ Each task shows its id in brackets, e.g. `[cc7xg7sv]`. That's the id `complete`,
 
 - **Popover** (click the ☑ icon): today's top 3, the `## Plan` from your daily note, follow-ups
   due, the rest of Today and what you've done today. Tick a task to complete it, or click its
-  title to open it in Obsidian. Right-click a task to move it, set its date (when or due) or set
-  its priority. The "Today ▾" title switches lists (the TUI's lists plus
-  **All open**), ←/→ steps through them and Esc returns to Today.
+  title to open it in Obsidian. Right-click a task to add it to or swap it into the top 3, create
+  a follow-up, move it (including into a brand-new project), set its date (when or due) or set
+  its priority. The "Today ▾" title switches lists (the TUI's lists, goals and projects, plus
+  **All open**) and has a **+ New project** row (a name and an optional goal); ←/→ steps through
+  the lists and Esc returns to Today.
+- **Search** (⌘F or `/` in the popover): fuzzy search across open, Someday and recent Logbook
+  tasks, matching titles, projects, goals, who a task is waiting on and priority, so "crm high"
+  finds high-priority tasks in the CRM project.
+- **Reordering**: drag rows to reorder a list. The order is saved in `Tasks/.order.json`, never in
+  the task lines.
 - **Quick capture** (⌃⌥Space from anywhere): one line into the Inbox. Dates ("fri") and repeats
   ("every monday", "every 2 weeks", "every month from 1 Nov") and "end of …" phrases ("by end of
   October", "EOW") are picked up, and the hint shows
@@ -318,7 +326,7 @@ so re-run `widget:install` after pulling changes. `npm run widget` runs it from 
     Goals.md               # one ## heading per goal; optional frontmatter `horizon:`
     Areas/Work.md          # area-level tasks with no specific project
     Projects/Launch.md     # optional frontmatter: `area: Work`, `goal: Launch`
-  2026-09-28.md            # daily note; task-app owns only its ## Plan / ## Meetings / ## Shutdown
+  2026-09-28.md            # daily note; task-app owns only its ## Plan / ## Meetings / ## Shutdown / ## Weekly Review
 ```
 
 A task line:
@@ -333,19 +341,20 @@ A task line:
 
 | Command | What it does |
 | --- | --- |
-| `add <title> [flags]` | Add a task. Flags: `--project`, `--area`, `--due`, `--scheduled`, `--start`, `--priority`, `--recurrence`, `--tag` (repeatable), `--notes`, `--someday`, `--goal`, `--focus`, `--waiting <person>`, `--followup`, `--est` |
+| `add <title> [flags]` | Add a task. Flags: `--project`, `--area`, `--due`, `--scheduled`, `--start`, `--priority`, `--recurrence`, `--tag` (repeatable), `--notes`, `--someday`, `--literal`, `--goal`, `--focus`, `--waiting <person>`, `--followup`, `--est` |
 | `list [view] [--json]` | `inbox`, `today` (default), `overdue`, `upcoming`, `anytime`, `someday`, `logbook`, `all`, `focus`, `waiting`, `recurring`, `project:<name>`, `area:<name>`, `goal:<name>` |
 | `complete` / `uncomplete <id>` | Tick or untick a task. A recurring task spawns its next occurrence, always after today (unticking removes it again if untouched) |
+| `delete <id>` | Remove a task and its notes entirely, nothing logged (duplicates, mistaken captures). A recurring task loses only that occurrence |
 | `skip <id>` | Move a recurring task to its next occurrence without completing it |
 | `edit <id> [flags]` | Change fields in place; pass `none` to clear one. `--notes` adds a note line, skipping one the task already has |
 | `move <id>` | `--project`, `--area`, `--someday` or `--inbox` |
 | `focus [<id>…]` | Set exactly these as today's top 3; `--add`, `--remove`, `--clear`; no args shows them |
 | `goals [--json]` | Goals with open, focus and recently-done counts |
-| `project <name>` | Show a project, or set its `--goal` / `--area` frontmatter |
-| `review [--json]` | Everything a plan or review needs in one read |
-| `note show` / `note write` | Read or replace a `## Section` of a daily note |
+| `project <name>` | Show a project, set its `--goal` / `--area` frontmatter, or `--create` it empty |
+| `review [--json]` | Everything a plan or review needs in one read: focus, overdue, waiting, Inbox age, goal and project health (including projects quiet for 21+ days) and notes nobody has captured from yet |
+| `note show` / `note write` | Read or replace a `## Section` of a daily note (`show --previous` finds the latest earlier note with that section) |
 | `note ensure` | Add empty `## Section` headings a daily note lacks, without touching existing ones |
-| `notes [--since D]` | Notes changed since a date, with their `## Actions` and what's been captured |
+| `notes [--since D \| --new]` | Notes changed since a date (or since the last capture), with their `## Actions` and what's been captured; `--mark` records "seen up to now" |
 | `capture [--dry-run]` | Sweep `## Actions` bullets from untouched notes into the Inbox |
 | `sweep` | Move completed tasks into `Logbook.md` |
 | `doctor [--fix]` | Vault health check (read-only unless `--fix`) |
