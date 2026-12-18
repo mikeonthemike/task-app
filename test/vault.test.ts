@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, test } from "node:test";
 import type { AppConfig } from "../src/config.js";
+import { createProject } from "../src/core/goals.js";
 import { checkVault, cleanTitle, fixVault } from "../src/core/doctor.js";
 import { TaskStore } from "../src/core/store.js";
 import { fieldsInTitle, scanVault, serializeTaskLine, stripTitleFields, updateTask } from "../src/core/vault.js";
@@ -301,5 +302,28 @@ describe("delete", () => {
     write("Inbox.md", "# Inbox\n\n- [ ] Weekly 🔁 every week ⏳ 2026-12-17 🆔 rec111\n- [ ] Weekly 🔁 every week ⏳ 2026-12-24 🆔 rec222\n");
     new TaskStore(config).delete("rec111");
     assert.deepEqual(taskLines("Inbox.md").map((l) => l.match(/🆔 (\w+)/)![1]), ["rec222"]);
+  });
+});
+
+describe("createProject", () => {
+  test("creates an empty project file that lists and accepts tasks", () => {
+    assert.equal(createProject(config, "  Website   redesign "), "Website redesign");
+    assert.equal(read("Projects/Website redesign.md"), "# Website redesign\n\n");
+    const store = new TaskStore(config);
+    assert.deepEqual(store.projects(), ["Website redesign"]);
+    store.add({ title: "First", project: "Website redesign" });
+    assert.equal(taskLines("Projects/Website redesign.md").length, 1);
+  });
+
+  test("writes goal and area frontmatter", () => {
+    createProject(config, "CRM", { goal: "Launch", area: "Work" });
+    assert.match(read("Projects/CRM.md"), /^---\ngoal: Launch\narea: Work\n---\n\n# CRM/);
+  });
+
+  test("rejects duplicates in any case, empty and unsafe names", () => {
+    createProject(config, "CRM");
+    assert.throws(() => createProject(config, "crm"), /already exists/);
+    assert.throws(() => createProject(config, "  "), /name/);
+    assert.throws(() => createProject(config, "a/b"), /can't be a project name/);
   });
 });

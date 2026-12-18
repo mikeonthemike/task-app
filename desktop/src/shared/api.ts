@@ -122,6 +122,8 @@ export interface TaskAppApi {
   /** Create a new task from `text` (dates parsed as in quick capture), filed beside `id` and linked back to it. */
   followUp(id: string, text: string): Promise<Result>;
   setOrder(key: string, ids: string[]): Promise<Result>;
+  /** Create an empty project file; `goal` (a goal name) links it. */
+  createProject(name: string, goal?: string): Promise<Result>;
   capture(text: string): Promise<Result>;
   previewCapture(text: string): Promise<CapturePreview>;
   openTask(id: string): Promise<void>;

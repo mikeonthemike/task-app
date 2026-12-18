@@ -3,6 +3,7 @@ import { watch, type FSWatcher } from "chokidar";
 import { type AppConfig, loadConfig } from "../../../src/config.js";
 import { dailyNotePath, proposedTop3, readSection } from "../../../src/core/dailyNote.js";
 import { eisenhower } from "../../../src/core/eisenhower.js";
+import { createProject, resolveGoal } from "../../../src/core/goals.js";
 import { taskJson } from "../../../src/core/json.js";
 import { applyOrder, loadOrder, saveOrder } from "../../../src/core/order.js";
 import { quickParse } from "../../../src/core/quickParse.js";
@@ -412,6 +413,19 @@ export class VaultService {
       const { warning: _warning, ...input } = quickParse(text, new Date(), { dateOrder: this.config?.dateOrder });
       store.add({ ...input, project: t.project, area: t.area, tags: [`#followup/${realId}`], notes: [`Follow-up to: ${t.title}`] });
     });
+  }
+
+  /** Creates an empty project (optionally under a goal), so the widget can file tasks into it. */
+  createProject(name: string, goal?: string): Result {
+    const store = this.store;
+    if (!store || !this.config) return { ok: false, error: this.loadError ?? "Vault not loaded." };
+    try {
+      createProject(this.config, name, { goal: goal ? resolveGoal(store.goals(), goal).name : null });
+      this.rescan();
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, error: (e as Error).message };
+    }
   }
 
   /** Saves a manual order. Ids that were still temporary are persisted first, as for any other write. */
