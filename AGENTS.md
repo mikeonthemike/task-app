@@ -37,7 +37,7 @@ task-app edit <id> [--title T] [--due D|none] [--scheduled D|none] [--start D|no
 task-app move <id> [--project P | --area A | --someday | --inbox]
 task-app focus <id> [<id> <id>]   # sets EXACTLY these as today's top 3 (untags the rest); --add/--remove/--clear; no args = show
 task-app goals [--json]           # goals + open/focus/done-in-7-days counts
-task-app project <name> [--goal G|none] [--area A|none]   # show a project / set its frontmatter
+task-app project <name> [--goal G|none] [--area A|none] [--create]   # show a project / set its frontmatter / create it empty
 task-app review [--json] [--date D]   # one read of everything a plan/review needs
 task-app note show [--date D] [--section S] [--json]
 task-app note write --section S [--date D] [--text "..."]  # or pipe the body on stdin

@@ -886,3 +886,31 @@ body[data-view="pill"] {
 .search .clear:hover {
   background: var(--hover);
 }
+
+.picker .new-project {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--faint);
+}
+
+.picker .new-project button {
+  color: var(--muted);
+}
+
+.picker .new-project form {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 2px 4px;
+}
+
+.picker .new-project input,
+.picker .new-project select {
+  width: 100%;
+  font: inherit;
+  padding: 4px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--faint);
+  background: transparent;
+  color: inherit;
+}

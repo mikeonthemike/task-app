@@ -186,6 +186,14 @@ export function Popover() {
                 setList(id);
                 setPicking(false);
               }}
+              onCreateProject={async (name, goal) => {
+                const r = await window.taskApp.createProject(name, goal);
+                if (!r.ok) return r.error ?? "Couldn't create the project.";
+                const id: ListId = `project:${name.trim().replace(/\s+/g, " ")}`;
+                setList(id);
+                setPicking(false);
+                return null;
+              }}
             />
           </>
         )}

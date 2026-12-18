@@ -14,7 +14,7 @@ import { requireCleanTitle } from "./core/title.js";
 import { tasksForSection } from "./core/sections.js";
 import { taskJson } from "./core/json.js";
 import { estimateTags, focusTags, formatDuration, goalTags, isFocus, MAX_FOCUS, waitingOn, waitingTags } from "./core/meta.js";
-import { resolveGoal, updateProjectMeta } from "./core/goals.js";
+import { createProject, resolveGoal, updateProjectMeta } from "./core/goals.js";
 import { buildReview } from "./core/review.js";
 import { dailyNotePath, ensureSections, listSections, previousNoteDate, readNote, readSection, writeSection } from "./core/dailyNote.js";
 import { captureNotesToInbox, markNotesSeen, readNotesWatermark, scanNotes } from "./core/notes.js";
@@ -133,7 +133,7 @@ Usage:
     --add <id> | --remove <id> | --clear   No args: show current focus.
 
   task-app goals [--json]           Goals from Goals.md with open/focus/done counts.
-  task-app project <name> [--goal <goal>|none] [--area <area>|none]
+  task-app project <name> [--goal <goal>|none] [--area <area>|none] [--create]
                                      Show a project, or set its frontmatter.
 
   task-app review [--json] [--date D]  Everything a plan or review needs in one
@@ -382,6 +382,15 @@ async function main(): Promise<void> {
     const name = args.positional.join(" ");
     if (!name) throw new Error("Usage: task-app project <name> [--goal <goal>|none] [--area <area>|none]");
     const store = new TaskStore(config);
+    if (args.bool("create")) {
+      const goal = args.one("goal");
+      const created = createProject(config, name, {
+        goal: goal && goal !== "none" ? resolveGoal(store.goals(), goal).name : null,
+        area: args.one("area") && args.one("area") !== "none" ? args.one("area") : null,
+      });
+      console.log(`Created project "${created}".`);
+      return;
+    }
     if (!store.projects().includes(name)) {
       throw new Error(`No project named "${name}". Projects: ${store.projects().map((p) => `"${p}"`).join(", ")}.`);
     }

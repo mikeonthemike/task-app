@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import matter from "gray-matter";
 import type { AppConfig } from "../config.js";
@@ -75,6 +75,33 @@ export function readProjectMeta(config: AppConfig, project: string): { goal: str
   if (!existsSync(path)) return { goal: null, area: null };
   const { data } = matter(readFileSync(path, "utf8"));
   return { goal: data.goal ? String(data.goal) : null, area: data.area ? String(data.area) : null };
+}
+
+/**
+ * Creates an empty project file, with optional `goal:`/`area:` frontmatter. Throws if the name is
+ * unusable as a file name or a project with that name (any case) already exists, so a typo can't
+ * silently create a near-duplicate.
+ */
+export function createProject(
+  config: AppConfig,
+  rawName: string,
+  meta: { goal?: string | null; area?: string | null } = {},
+): string {
+  const name = rawName.trim().replace(/\s+/g, " ");
+  if (!name) throw new Error("Give the project a name.");
+  if (/[\\/:*?"<>|#\[\]]/.test(name) || name.startsWith(".")) {
+    throw new Error(`"${name}" can't be a project name: avoid / \\ : * ? " < > | # [ ] and a leading dot.`);
+  }
+  const dir = join(config.vaultPath, config.tasksDir, "Projects");
+  const clash = existsSync(dir) ? readdirSync(dir).find((f) => f.toLowerCase() === `${name.toLowerCase()}.md`) : undefined;
+  if (clash) throw new Error(`A project named "${clash.replace(/\.md$/, "")}" already exists.`);
+  mkdirSync(dir, { recursive: true });
+  const data: Record<string, unknown> = {};
+  if (meta.goal) data.goal = meta.goal;
+  if (meta.area) data.area = meta.area;
+  const fm = Object.keys(data).length ? matter.stringify("", data) : "";
+  writeFileAtomic(projectPath(config, name), `${fm}# ${name}\n\n`);
+  return name;
 }
 
 /** Sets (or with null, removes) frontmatter keys on an existing project file, leaving its body untouched. */
